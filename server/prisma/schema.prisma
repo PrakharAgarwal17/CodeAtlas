@@ -20,4 +20,71 @@ model User{
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   isOnBoarded Boolean
+  githubAccount githubAccount?
+  repository Repository[]
+}
+
+model githubAccount{
+  id String @id @default(uuid())
+  userId String @unique
+  user User @relation(fields:[userId],references: [id])
+  userName String?
+  userAvatar String?
+  githubUrl String @unique
+  AccessToken String 
+  RefreshToken String
+  tokenExpiry DateTime
+  repository Repository[]
+}
+
+model Repository{
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId] , references: [id])
+  githubRepoId BigInt @unique
+  name String 
+  full_name String
+  githubAccountId String 
+  githubAccount githubAccount @relation(fields: [githubAccountId],references: [id])
+  defaultBranch String
+  private Boolean
+  html_url String
+  Architecture Architecture[]
+}
+
+model Architecture{
+  id String @id @default(uuid())
+  repositoryId String
+  repository Repository @relation(fields: [repositoryId],references: [id])
+  commitSha String 
+  branch String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  nodes ArchitectureNode[]
+  edge ArchitectureEdge[]
+  @@index([repositoryId, branch])
+}
+
+model ArchitectureNode{
+  id String @id @default(uuid())
+  ArchitectureId String 
+  Architecture Architecture @relation(fields: [ArchitectureId], references: [id])
+  type String
+  name String
+  filePath String?
+  metaData Json?
+  importedge ArchitectureEdge[] @relation("ImportedNode")
+  exportedge ArchitectureEdge[] @relation("ExportedNode")
+}
+
+model ArchitectureEdge{
+  id String @id @default(uuid())
+  architectureId String
+  architecture Architecture @relation(fields: [architectureId],references: [id])
+  importedNodeId String
+  importedNode ArchitectureNode @relation( "ImportedNode",fields: [importedNodeId] , references: [id])
+  exportedNodeId String
+  exportedNode ArchitectureNode @relation( "ExportedNode",fields: [exportedNodeId] , references: [id])
+  type String
+  evidance String?
 }
