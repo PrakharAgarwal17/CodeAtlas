@@ -22,6 +22,7 @@ model User{
   isOnBoarded Boolean
   githubAccount githubAccount?
   repository Repository[]
+  canvasMember CanvasMember[]
 }
 
 model githubAccount{
@@ -50,6 +51,7 @@ model Repository{
   private Boolean
   html_url String
   Architecture Architecture[]
+  webhook Webhook[]
 }
 
 model Architecture{
@@ -62,6 +64,8 @@ model Architecture{
   updatedAt DateTime @updatedAt
   nodes ArchitectureNode[]
   edge ArchitectureEdge[]
+  canvas Canvas[]
+  finding FindingIssues[]
   @@index([repositoryId, branch])
 }
 
@@ -86,5 +90,72 @@ model ArchitectureEdge{
   exportedNodeId String
   exportedNode ArchitectureNode @relation( "ExportedNode",fields: [exportedNodeId] , references: [id])
   type String
-  evidance String?
+  evidence String?
+}
+
+model Canvas{
+  id String @id @default(uuid())
+  architectureId String?
+  architecture Architecture? @relation(fields: [architectureId] , references: [id])
+  data Json
+  updatedAt DateTime @updatedAt
+  canvasMember CanvasMember[]
+}
+
+enum ROLE{
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+model CanvasMember{
+  id String @id @default(uuid())
+  canvasId String
+  canvas Canvas @relation(fields: [canvasId],references: [id])
+  userId String
+  user User @relation(fields: [userId],references: [id])
+  role ROLE
+  @@unique([canvasId,userId])
+}
+
+model Webhook{
+  id String @id @default(uuid())
+  repositoryId String
+  repository Repository @relation(fields: [repositoryId],references: [id])
+  event String
+  commitSha String
+  processedAt DateTime?
+}
+
+enum FindingSeverity{
+  LOW 
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FindingType {
+  BUG
+  UNRESOLVED_IMPORT
+  CIRCULAR_DEPENDENCY
+  HIGH_COUPLING
+  SECURITY
+  PERFORMANCE
+}
+
+model FindingIssues{
+  id String @id @default(uuid())
+  architectureId String
+  architecture Architecture @relation(fields: [architectureId],references: [id])
+  type FindingType
+  severity FindingSeverity
+  title String?
+  description String?
+  filePath String?
+  lineStart String?
+  lineEnd Int?
+  evidence Int?
+  suggestion String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
