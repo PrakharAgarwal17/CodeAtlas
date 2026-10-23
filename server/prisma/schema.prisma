@@ -19,7 +19,7 @@ model User{
   isVerified Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  isOnBoarded Boolean
+  isOnBoarded Boolean @default(false)
   githubAccount githubAccount?
   repository Repository[]
   canvasMember CanvasMember[]
