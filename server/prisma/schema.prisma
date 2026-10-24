@@ -15,26 +15,39 @@ datasource db {
 model User{
   id String @id @default(uuid())
   email String @unique
-  password String
+  password String?
   isVerified Boolean @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   isOnBoarded Boolean @default(false)
   githubAccount githubAccount?
+  Oauthaccount OAuthAccount[]
   repository Repository[]
   canvasMember CanvasMember[]
+}
+
+model OAuthAccount {
+  id             String @id @default(uuid())
+  provider       String
+  providerUserId String
+  userId         String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
 }
 
 model githubAccount{
   id String @id @default(uuid())
   userId String @unique
-  user User @relation(fields:[userId],references: [id])
+  user User @relation(fields:[userId],references: [id],onDelete: Cascade)
   userName String?
   userAvatar String?
   githubUrl String @unique
   AccessToken String 
-  RefreshToken String
-  tokenExpiry DateTime
+  RefreshToken String?
+  tokenExpiry DateTime?
   repository Repository[]
 }
 
@@ -120,11 +133,14 @@ model CanvasMember{
 
 model Webhook{
   id String @id @default(uuid())
+  deliveryId   String     @unique
   repositoryId String
   repository Repository @relation(fields: [repositoryId],references: [id])
   event String
   commitSha String
   processedAt DateTime?
+
+   @@index([repositoryId])
 }
 
 enum FindingSeverity{
@@ -152,9 +168,9 @@ model FindingIssues{
   title String?
   description String?
   filePath String?
-  lineStart String?
+  lineStart Int?
   lineEnd Int?
-  evidence Int?
+  evidence Json?
   suggestion String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
