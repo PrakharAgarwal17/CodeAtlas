@@ -15,6 +15,6 @@ app.use(cookieParser())
 
 app.use("/api/auth",authRoutes)
 
-app.listen(5000,()=>{
+app.listen(3000,()=>{
     console.log("Working Server")
 })

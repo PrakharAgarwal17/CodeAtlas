@@ -2,7 +2,7 @@ import { Request,Response } from "express"
 import {z} from "zod"
 import prisma from "../config/prisma.js"
 import bcrypt from "bcrypt"
-import jwt  from "jsonwebtoken"
+import jwt , {JwtPayload}  from "jsonwebtoken"
 import nodemailer from "nodemailer"
 
 const SigningSchema=z.object({
@@ -29,6 +29,10 @@ const VerifyOTPSchema=z.object({
 type SignUpData=z.infer<typeof SignUpSchema>
 type SignInData=z.infer<typeof SigningSchema>
 type VerifyOTPData=z.infer<typeof VerifyOTPSchema>
+
+interface AuthPayload extends JwtPayload{
+    userId:string
+}
 
 const OtpStorage=new Map()
 
@@ -184,11 +188,11 @@ export async function SignIn(req:Request,res:Response) {
             }
         })
 
-        if(!checkUser){
+        if(!checkUser?.email || !checkUser.password){
             return res.status(409).json({msg:"There might be something wrong in either email or password"})
         }
 
-        const checkPass=await bcrypt.compare(password,checkUser.password)
+        const checkPass= await bcrypt.compare(password,checkUser.password)
 
         if(!checkPass){
             return res.status(409).json({msg:"There might be something wrong in either email or password"})
@@ -206,13 +210,13 @@ export async function SignIn(req:Request,res:Response) {
 
         res.cookie("accessToken",accessToken,{
             maxAge:15*60*1000,
-            sameSite:true,
+            sameSite:"lax",
             httpOnly:true
         })
 
         res.cookie("refreshToken",refreshToken,{
             maxAge:7*24*60*60*1000,
-            sameSite:true,
+            sameSite:"lax",
             httpOnly:true
         })
 
@@ -272,13 +276,13 @@ export async function VerifyOtp(req:Request,res:Response){
         
         res.cookie("accessToken",accesstoken,{
             maxAge: 15*60*1000,
-            sameSite:true,
+            sameSite:"lax",
             httpOnly:true
         })
         
         res.cookie("refreshToken",refreshtoken,{
             maxAge:7*24*60*60*1000,
-            sameSite:true,
+            sameSite:"lax",
             httpOnly:true
         })
         
@@ -289,5 +293,104 @@ export async function VerifyOtp(req:Request,res:Response){
     }catch(err){
         console.log(err)
         return res.status(500).json({msg:"Something went wrong"})
+    }
+}
+
+export async function googleSuccess(req:Request,res:Response){
+    try{
+        const user=req.user
+        if (!user) {
+            return res.status(401).json({ msg: "User not found" });
+        }
+
+        const accessSecret=process.env.ACCESS_SECRET_KEY
+        const refreshSecret=process.env.REFRESH_SECRET_KEY
+
+        if(!accessSecret || !refreshSecret){
+            throw new Error("There is a problem")
+        }
+        const accessToken=jwt.sign({userId:user.id},accessSecret,{expiresIn:"15m"})
+        const refreshToken=jwt.sign({userId:user.id},refreshSecret,{expiresIn:"7d"})
+
+        res.cookie("accessToken",accessToken,{
+            maxAge:15*60*1000,
+            sameSite:"lax",
+            httpOnly:true
+        })
+
+        res.cookie("refreshToken",refreshToken,{
+            maxAge:7*24*60*60*1000,
+            sameSite:"lax",
+            httpOnly:true
+        })
+
+        return res.redirect(`${process.env.FRONTEND_URL}/githubOauth`)
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({msg:"Something went wrong"})
+    }
+}
+
+export async function googleFailure(req:Request,res:Response){
+    try{
+
+        return res.status(401).json({msg:"Google Authentication Failed"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({msg:"Something went wrong"})
+    }
+}
+
+export async function SignOut(req:Request,res:Response){
+    try{
+        res.cookie("accessToken","",{
+            httpOnly:true,
+            sameSite:"lax",
+            maxAge:0
+        })
+
+        res.cookie("refreshToken","",{
+            httpOnly:true,
+            sameSite:"lax",
+            maxAge:0
+        })
+
+        return res.status(200).json({msg:"SignOut Successful"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({msg:"Something went wrong"})
+    }
+}
+
+export default function RefreshAccessToken(req:Request,res:Response){
+    try{
+        const refreshSecret=process.env.REFRESH_SECRET_KEY
+        const accessSecret=process.env.ACCESS_SECRET_KEY
+
+        if(!accessSecret || !refreshSecret){
+            throw new Error("Cant load JWT keys")
+        }
+
+        const token=req.cookies.refreshToken
+        if(!token){
+            return res.status(401).json({msg:"Kindly SignIn Again"})
+        }
+
+        const refreshToken=jwt.verify(token,refreshSecret) as AuthPayload
+
+        const accessToken=jwt.sign({userId:refreshToken.userId},accessSecret,{expiresIn:"15m"})
+
+        res.cookie("accessToken",accessToken,{
+            maxAge:15*60*1000,
+            sameSite:"lax",
+            httpOnly:true
+        })
+
+        return res.status(200).json({msg:"Access token refreshed"})
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({msg:"There was a error in signing new accessToken"})
     }
 }
