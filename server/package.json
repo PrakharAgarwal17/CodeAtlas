@@ -21,6 +21,7 @@
     "jsonwebtoken": "^9.0.3",
     "nodemailer": "^10.2.1",
     "passport": "^0.7.0",
+    "passport-github2": "^0.1.12",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
@@ -30,6 +31,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/passport": "^1.0.17",
+    "@types/passport-github2": "^1.2.9",
     "@types/passport-google-oauth20": "^2.0.17",
     "@types/pg": "^8.23.1",
     "passport-google-oauth20": "^2.0.0",
