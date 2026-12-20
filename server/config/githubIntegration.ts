@@ -7,7 +7,7 @@ import { Request } from "express";
 
 dotenv.config()
 
-passport.use(new GithubStrategy({
+passport.use("github",new GithubStrategy({
     clientID:process.env.GITHUB_CLIENT_ID!,
     clientSecret:process.env.GITHUB_CLIENT_SECRET!,
     callbackURL:process.env.GITHUB_CALLBACK_URL!,
@@ -18,19 +18,19 @@ passport.use(new GithubStrategy({
 
         const userId = req.userId;
 
-        let findEmail=await prisma.user.findUnique({
+        let user=await prisma.user.findUnique({
             where:{
                 id:userId
             },
         })
 
-        if(!findEmail){
+        if(!user){
             return done(null,false)
         }
 
         const updateGithub=await prisma.githubAccount.upsert({
             where:{
-                userId:findEmail.id
+                userId:user.id
             },
             update:{
                 userName: profile.username,
@@ -40,7 +40,7 @@ passport.use(new GithubStrategy({
                 RefreshToken: refreshToken || null,  
             },
             create:{
-                userId: findEmail.id,
+                userId: user.id,
                 userName: profile.username,
                 userAvatar: profile.photos?.[0]?.value,
                 githubUrl: profile.profileUrl,
@@ -49,9 +49,11 @@ passport.use(new GithubStrategy({
             }
         })
 
-        return done(null,findEmail)
+        return done(null,user)
 
     }catch(err){
         return done(err as Error,false)
     }
 }))
+
+export default passport

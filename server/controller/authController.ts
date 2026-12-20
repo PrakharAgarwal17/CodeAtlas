@@ -307,7 +307,7 @@ export async function googleSuccess(req:Request,res:Response){
         const refreshSecret=process.env.REFRESH_SECRET_KEY
 
         if(!accessSecret || !refreshSecret){
-            throw new Error("There is a problem")
+            throw new Error("There is a problem in loading keys")
         }
         const accessToken=jwt.sign({userId:user.id},accessSecret,{expiresIn:"15m"})
         const refreshToken=jwt.sign({userId:user.id},refreshSecret,{expiresIn:"7d"})
@@ -342,19 +342,58 @@ export async function googleFailure(req:Request,res:Response){
     }
 }
 
-export async function SignOut(req:Request,res:Response){
+export async function githubSuccess(req:Request,res:Response){
     try{
-        res.cookie("accessToken","",{
-            httpOnly:true,
+        const user=req.user
+        if(!user){
+            return res.status(401).json({msg:"User not found"})
+        }
+
+        const accessSecret=process.env.ACCESS_SECRET_KEY
+        const refreshSecret=process.env.REFRESH_SECRET_KEY
+
+        if(!accessSecret || !refreshSecret){
+            throw new Error("There is a problem in loading keys")
+        }
+
+        const accessToken=jwt.sign({userId:user.id},accessSecret,{expiresIn:"15m"})
+        const refreshToken=jwt.sign({userId:user.id},refreshSecret,{expiresIn:"7d"})
+
+        res.cookie("accessToken",accessToken,{
+            maxAge:15*60*1000,
             sameSite:"lax",
-            maxAge:0
+            httpOnly:true
         })
 
-        res.cookie("refreshToken","",{
-            httpOnly:true,
+        res.cookie("refreshToken",refreshToken,{
+            maxAge:7*24*60*60*1000,
             sameSite:"lax",
-            maxAge:0
+            httpOnly:true
         })
+
+        return res.status(200).json({msg:"Github Authentication Successful"})
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({msg:"Something went wrong"})
+    }
+}
+
+export async function githubFailure(req:Request,res:Response){
+    try{
+
+        return res.status(401).json({msg:"Github Authentication Failed"})
+
+    }catch(err){
+        console.log(err)
+        return res.status(500).json({msg:"Something went wrong"})
+    }
+}
+
+export async function SignOut(req:Request,res:Response){
+    try{
+        res.clearCookie("accessToken")
+
+        res.clearCookie("refreshToken")
 
         return res.status(200).json({msg:"SignOut Successful"})
 
@@ -364,7 +403,7 @@ export async function SignOut(req:Request,res:Response){
     }
 }
 
-export default function RefreshAccessToken(req:Request,res:Response){
+export async function RefreshAccessToken(req:Request,res:Response){
     try{
         const refreshSecret=process.env.REFRESH_SECRET_KEY
         const accessSecret=process.env.ACCESS_SECRET_KEY

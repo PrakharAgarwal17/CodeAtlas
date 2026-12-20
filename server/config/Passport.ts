@@ -3,12 +3,13 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import prisma from "./prisma.js";
 import z from "zod"
+import "./githubIntegration.js";  
 
 dotenv.config()
 
 const EmailEntered=z.email()
 
-passport.use(new GoogleStrategy({
+passport.use("google",new GoogleStrategy({
     clientID:process.env.CLIENT_ID!,
     clientSecret:process.env.CLIENT_SECRET!,
     callbackURL: process.env.CALLBACKURL,
