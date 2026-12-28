@@ -36,7 +36,7 @@ interface AuthPayload extends JwtPayload{
 
 const OtpStorage=new Map()
 
-export async function SignUp(req:Request,res:Response){
+export async function SignUp(req:Request<{},{},SignUpData>,res:Response):Promise<Response>{
     try{
         const result=SignUpSchema.safeParse(req.body)
 
@@ -51,7 +51,9 @@ export async function SignUp(req:Request,res:Response){
                 email
             },
             select:{
-                id:true
+                id:true,
+                email:true,
+                password:true
             }
         })
 
@@ -59,7 +61,7 @@ export async function SignUp(req:Request,res:Response){
             return res.status(409).json({msg:"Email already exists"})
         }
 
-        const otp=String(Math.floor(100000 + Math.random() * 900000))
+        const otp:string=String(Math.floor(100000 + Math.random() * 900000))
 
         const transporter=nodemailer.createTransport({
             service:"gmail",
@@ -157,7 +159,7 @@ export async function SignUp(req:Request,res:Response){
                 </div> `
         })
 
-        const hashedPassword=await bcrypt.hash(password,10)
+        const hashedPassword:string=await bcrypt.hash(password,10)
 
         OtpStorage.set(email,{
             email,
@@ -172,7 +174,7 @@ export async function SignUp(req:Request,res:Response){
     }
 }
 
-export async function SignIn(req:Request,res:Response) {
+export async function SignIn(req:Request<{},{},SignInData>,res:Response):Promise<Response> {
     try{
         const result=SigningSchema.safeParse(req.body)
 
@@ -227,7 +229,7 @@ export async function SignIn(req:Request,res:Response) {
     }
 }
 
-export async function VerifyOtp(req:Request,res:Response){
+export async function VerifyOtp(req:Request<{},{},VerifyOTPData>,res:Response):Promise<Response>{
     try{
         const result=VerifyOTPSchema.safeParse(req.body)
 
@@ -296,7 +298,7 @@ export async function VerifyOtp(req:Request,res:Response){
     }
 }
 
-export async function googleSuccess(req:Request,res:Response){
+export function googleSuccess(req:Request,res:Response){
     try{
         const user=req.user
         if (!user) {
@@ -342,7 +344,7 @@ export async function googleFailure(req:Request,res:Response){
     }
 }
 
-export async function githubSuccess(req:Request,res:Response){
+export function githubSuccess(req:Request,res:Response):Response{
     try{
         const user=req.user
         if(!user){
@@ -378,7 +380,7 @@ export async function githubSuccess(req:Request,res:Response){
     }
 }
 
-export async function githubFailure(req:Request,res:Response){
+export function githubFailure(req:Request,res:Response):Response{
     try{
 
         return res.status(401).json({msg:"Github Authentication Failed"})
@@ -389,7 +391,7 @@ export async function githubFailure(req:Request,res:Response){
     }
 }
 
-export async function SignOut(req:Request,res:Response){
+export function SignOut(req:Request,res:Response):Response{
     try{
         res.clearCookie("accessToken")
 
@@ -403,7 +405,7 @@ export async function SignOut(req:Request,res:Response){
     }
 }
 
-export async function RefreshAccessToken(req:Request,res:Response){
+export function RefreshAccessToken(req:Request,res:Response):Response{
     try{
         const refreshSecret=process.env.REFRESH_SECRET_KEY
         const accessSecret=process.env.ACCESS_SECRET_KEY

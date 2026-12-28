@@ -68,7 +68,7 @@ export async function fetchFileContent(req:Request,res:Response){
             return res.status(401).json({msg:"Unauthorized User"})
         }
 
-        const {owner,repo,path="",ref="main"}=req.body
+        const {owner,repo,path="",ref="main"}=req.query
 
         if (!owner || !repo || !path) {
             return res.status(400).json({ msg: "Missing required fields" });
