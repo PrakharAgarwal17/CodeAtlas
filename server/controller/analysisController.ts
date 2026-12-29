@@ -27,6 +27,10 @@ interface GitTreeResponse{
     tree:GitItem[]
 }
 
+const ignoredDirs = ["node_modules/",".git/",".idea/","__pycache__/","coverage/",".next/"]
+
+const supportedExtensions = [".js",".jsx",".ts",".tsx"];
+
 const ig=ignore()
 
 export async function fetchFiles(req:Request<{},{},{},RepoInfoSchema>,res:Response){
@@ -86,21 +90,31 @@ export async function fetchFiles(req:Request<{},{},{},RepoInfoSchema>,res:Respon
                     ref:branch
                 }
             })
-            if(resp){
-                return Buffer.from(resp.data.content, "base64").toString("utf-8")
-            }
+            return Buffer.from(resp.data.content, "base64").toString("utf-8")
         }))
 
-        for(let i in gitignoreContent){
-            ig.add(i)
+        ig.add(gitignoreContent)
+        ig.add(ignoredDirs)
+
+        const filteredFiles=[]
+        
+        for(const file of response.data.tree){
+            if(file.type !=="blob") continue
+            if(ig.ignores(file.path)) continue
+
+            const isSupported=supportedExtensions.some((item)=> file.path.endsWith(item))
+
+            if(!isSupported) continue
+
+            filteredFiles.push(file)
         }
 
-        const filterResponse=response.data.tree.filter((item)=>{
+        response.data.tree.filter((item)=>{
             return item.type==="blob" && !ig.ignores(item.path)
         })
 
         if(redis){
-            await redis.set(`analysis:userId:${userId}-owner:${owner}-repo:${repo}-branch:${branch}-commitSha:${commitSha}`,JSON.stringify(filterResponse))
+            await redis.set(`analysis:userId:${userId}-owner:${owner}-repo:${repo}-branch:${branch}-commitSha:${commitSha}`,JSON.stringify(filteredFiles),"EX",2*60*60)
         }
 
         return res.status(200).json({resp:response})
